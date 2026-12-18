@@ -10811,6 +10811,21 @@ namespace ranges {
             _STL_INTERNAL_STATIC_ASSERT(weakly_incrementable<_Out>);
             _STL_INTERNAL_STATIC_ASSERT(mergeable<_It1, _It2, _Out, _Pr, _Pj1, _Pj2>);
 
+            // For sufficiently large random-access ranges, reject disjoint value intervals before merging.
+            if constexpr (random_access_iterator<_It1> && sized_sentinel_for<_Se1, _It1>
+                          && random_access_iterator<_It2> && sized_sentinel_for<_Se2, _It2>) {
+                const auto _Size1 = _Last1 - _First1;
+                const auto _Size2 = _Last2 - _First2;
+                if (_Size1 >= 32 && _Size2 >= 32) {
+                    const auto _End1 = _First1 + _Size1;
+                    const auto _End2 = _First2 + _Size2;
+                    if (_STD invoke(_Pred, _STD invoke(_Proj1, *(_End1 - 1)), _STD invoke(_Proj2, *_First2))
+                        || _STD invoke(_Pred, _STD invoke(_Proj2, *(_End2 - 1)), _STD invoke(_Proj1, *_First1))) {
+                        return {_STD move(_End1), _STD move(_End2), _STD move(_Output)};
+                    }
+                }
+            }
+
             for (;;) {
                 if (_First1 == _Last1) {
                     _RANGES advance(_First2, _Last2);

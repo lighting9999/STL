@@ -140,7 +140,40 @@ constexpr void run_tests() {
     generate_readable_ranges<generate_readable_ranges<generate_writable_iterators<instantiator>>>::call();
 }
 
+void test_disjoint_random_access_ranges() {
+    struct counting_less {
+        int* calls;
+        bool operator()(const int _Left, const int _Right) const {
+            ++*calls;
+            return _Left < _Right;
+        }
+    };
+
+    int first[64];
+    int second[64];
+    int output[64]{};
+    for (int i = 0; i < 64; ++i) {
+        first[i] = i;
+        second[i] = i + 64;
+    }
+
+    int calls = 0;
+    const auto result = ranges::set_intersection(span{first}, span{second}, output, counting_less{&calls});
+    assert(result.in1 == first + 64);
+    assert(result.in2 == second + 64);
+    assert(result.out == output);
+    assert(calls == 1);
+
+    calls = 0;
+    const auto reverse_result = ranges::set_intersection(span{second}, span{first}, output, counting_less{&calls});
+    assert(reverse_result.in1 == second + 64);
+    assert(reverse_result.in2 == first + 64);
+    assert(reverse_result.out == output);
+    assert(calls == 2);
+}
+
 int main() {
     static_assert((run_tests(), true));
     run_tests();
+    test_disjoint_random_access_ranges();
 }
